@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Depiline Spa - Sistema de Gestión</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <style>
+    /* ============================================
+       1. VARIABLES CSS (Tus variables originales)
+       ============================================ */
+    :root {
+      /* Brand Colors */
+      --brand-olive: #B4B892;
+      --brand-deep: #53583F;
+      --brand-bronze: #735D3A;
+      --brand-eggshell: #F0E9DD;
+      --brand-coffee: #594B3C;
+      --brand-sage: #809571;
+      --brand-pearl: #E5E0D8;
+      
+      /* Semantic Colors */
+      --color-primary: var(--brand-olive);
+      --color-surface: #FFFFFF;
+      --color-surface-muted: var(--brand-eggshell);
+      --color-background: #F9F9F9;
+      --color-text: var(--brand-deep);
+      --color-text-secondary: #666666;
+      --color-border: color-mix(in oklab, var(--brand-deep) 15%, transparent);
+      --color-success: var(--brand-sage);
+      --color-danger: #D0021B;
+      
+      /* Spacing & Radius */
+      --spacing-sm: 0.5rem;
+      --spacing-md: 1rem;
+      --spacing-lg: 1.5rem;
+      --spacing-xl: 2rem;
+      --radius-md: 8px;
+      --radius-lg: 12px;
+      --radius-xl: 16px;
+      --radius-full: 9999px;
+      
+      /* Typography */
+      --font-family-base: 'Inter', sans-serif;
+      --font-size-sm: 0.875rem;
+      --font-size-base: 1rem;
+      --font-size-lg: 1.125rem;
+      --font-size-2xl: 1.5rem;
+      --font-size-3xl: 1.875rem;
+
+      /* Z-Index */
+      --z-modal-backdrop: 1040;
+      --z-modal: 1050;
+    }
+
+    /* ============================================
+       2. ESTILOS BASE Y LAYOUT
+       ============================================ */
+    * { box-sizing: border-box; margin: 0; padding: 0; outline: none; }
+    
+    body {
+      font-family: var(--font-family-base);
+      background-color: var(--color-background);
+      color: var(--color-text);
+      overflow: hidden; /* Evita scroll en body, lo manejamos en main */
+    }
+
+    .app-container {
+      display: grid;
+      grid-template-columns: 260px 1fr;
+      height: 100vh;
+    }
+
+    /* ============================================
+       3. SIDEBAR
+       ============================================ */
+    .sidebar {
+      background-color: var(--brand-deep);
+      color: var(--brand-pearl);
+      padding: var(--spacing-xl);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .brand-logo {
+      font-size: var(--font-size-2xl);
+      font-weight: 600;
+      margin-bottom: 3rem;
+      color: var(--brand-olive);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+    }
+
+    .nav-menu { list-style: none; display: flex; flex-direction: column; gap: 4px; }
+
+    .nav-item button {
+      width: 100%;
+      background: none;
+      border: none;
+      display: flex;
+      align-items: center;
+      gap: var(--spacing-md);
+      padding: var(--spacing-md);
+      color: var(--brand-pearl);
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      font-size: var(--font-size-sm);
+      font-family: inherit;
+      transition: all 0.2s;
+      text-align: left;
+    }
+
+    .nav-item button:hover { background-color: rgba(255, 255, 255, 0.1); color: white; }
+    
+    .nav-item button.active {
+      background-color: var(--brand-olive);
+      color: var(--brand-deep);
+      font-weight: 600;
+    }
+
+    .nav-footer { margin-top: auto; padding-top: var(--spacing-lg); border-top: 1px solid rgba(255,255,255,0.1); }
+
+    /* ============================================
+       4. AREA PRINCIPAL
+       ============================================ */
+    .main-content {
+      padding: var(--spacing-xl);
+      overflow-y: auto;
+      height: 100vh;
+      position: relative;
+    }
+
+    /* Header */
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: var(--spacing-xl);
+    }
+
+    .user-profile-trigger {
+      display: flex;
+      align-items: center;
+      gap: var(--spacing-md);
+      background: var(--color-surface);
+      padding: 6px 16px;
+      border-radius: var(--radius-full);
+      box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+      border: 1px solid var(--color-border);
+      cursor: pointer;
+      transition: transform 0.1s;
+    }
+    
+    .user-profile-trigger:hover { background-color: var(--brand-eggshell); }
+    .user-profile-trigger:active { transform: scale(0.98); }
+
+    .avatar {
+      width: 36px;
+      height: 36px;
+      background-color: var(--brand-olive);
+      color: var(--brand-deep);
+      border-radius: var(--radius-full);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 600;
+      font-size: 14px;
+      overflow: hidden;
+    }
+    
+    .avatar img { width: 100%; height: 100%; object-fit: cover; }
+
+    /* ============================================
+       5. SECCIONES (Pestañas)
+       ============================================ */
+    /* Ocultamos todas las secciones por defecto, JS activará una */
+    .view-section { display: none; animation: fadeIn 0.3s ease; }
+    .view-section.active { display: block; }
+    
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* Estilos Generales de Tarjetas y Tablas */
+    .card {
+      background: var(--color-surface);
+      border-radius: var(--radius-xl);
+      padding: var(--spacing-lg);
+      border: 1px solid var(--color-border);
+      margin-bottom: var(--spacing-lg);
+    }
+    
+    .grid-kpi { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--spacing-lg); margin-bottom: var(--spacing-lg); }
+    
+    .kpi-card { background: white; padding: 20px; border-radius: var(--radius-lg); border: 1px solid var(--color-border); }
+    .kpi-val { font-size: 2rem; font-weight: 600; color: var(--brand-deep); }
+    .kpi-lbl { font-size: 0.8rem; color: var(--color-text-secondary); text-transform: uppercase; }
+
+    table { width: 100%; border-collapse: collapse; }
+    th { text-align: left; color: var(--color-text-secondary); padding: 1rem 0; border-bottom: 2px solid var(--brand-eggshell); font-size: 0.85rem; }
+    td { padding: 1rem 0; border-bottom: 1px solid var(--color-border); font-size: 0.9rem; }
+
+    .btn-primary {
+      background-color: var(--brand-deep); color: white; border: none; padding: 10px 20px; border-radius: var(--radius-md); cursor: pointer;
+    }
+    .btn-primary:hover { background-color: var(--brand-coffee); }
+
+    /* ============================================
+       6. MODAL DE PERFIL
+       ============================================ */
+    .modal-backdrop {
+      display: none; /* Hidden by default */
+      position: fixed;
+      top: 0; left: 0; width: 100%; height: 100%;
+      background-color: rgba(83, 88, 63, 0.5); /* Brand deep con opacidad */
+      z-index: var(--z-modal-backdrop);
+      justify-content: center;
+      align-items: center;
+      backdrop-filter: blur(2px);
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal-content {
+      background: white;
+      width: 500px;
+      max-width: 90%;
+      border-radius: var(--radius-xl);
+      padding: var(--spacing-xl);
+      box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1);
+      position: relative;
+      animation: slideUp 0.3s ease;
+    }
+
+    @keyframes slideUp { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+    .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--spacing-lg); border-bottom: 1px solid var(--brand-eggshell); padding-bottom: var(--spacing-md); }
+    .modal-title { font-size: var(--font-size-lg); font-weight: 600; color: var(--brand-deep); }
+    .btn-close { background: none; border: none; font-size: 1.5rem; cursor: pointer; color: var(--color-text-secondary); }
+
+    .form-group { margin-bottom: var(--spacing-md); }
+    .form-label { display: block; font-size: var(--font-size-sm); color: var(--color-text-secondary); margin-bottom: 6px; }
+    .form-input {
+      width: 100%;
+      padding: 10px;
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-md);
+      font-family: inherit;
+      color: var(--brand-deep);
+    }
+    .form-input:focus { border-color: var(--brand-olive); outline: 2px solid var(--brand-eggshell); }
+
+    .profile-photo-edit {
+      display: flex;
+      align-items: center;
+      gap: var(--spacing-md);
+      margin-bottom: var(--spacing-lg);
+    }
+    .photo-preview {
+      width: 60px; height: 60px;
+      border-radius: 50%;
+      background: var(--brand-eggshell);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.5rem; color: var(--brand-deep);
+      overflow: hidden;
+    }
+    .photo-preview img { width: 100%; height: 100%; object-fit: cover; }
+
+    .divider { margin: var(--spacing-lg) 0; border-top: 1px dashed var(--color-border); }
+
+  </style>
+</head>
+<body>
+
+<div class="app-container">
+  
+  <!-- SIDEBAR NAVEGACIÓN -->
+  <aside class="sidebar">
+    <div class="brand-logo" onclick="switchTab('dashboard')">
+      <span>✿</span> Depiline
+    </div>
+    
+    <ul class="nav-menu">
+      <li class="nav-item">
+        <button onclick="switchTab('dashboard')" id="nav-dashboard" class="active">
+          <span>📊</span> Dashboard
+        </button>
+      </li>
+      <li class="nav-item">
+        <button onclick="switchTab('agenda')" id="nav-agenda">
+          <span>📅</span> Agenda
+        </button>
+      </li>
+      <li class="nav-item">
+        <button onclick="switchTab('clientes')" id="nav-clientes">
+          <span>👥</span> Clientes
+        </button>
+      </li>
+      <li class="nav-item">
+        <button onclick="switchTab('tratamientos')" id="nav-tratamientos">
+          <span>✨</span> Tratamientos
+        </button>
+      </li>
+      <li class="nav-item">
+        <button onclick="switchTab('finanzas')" id="nav-finanzas">
+          <span>💰</span> Finanzas
+        </button>
+      </li>
+    </ul>
+
+    <div class="nav-footer">
+      <li class="nav-item">
+        <button onclick="switchTab('config')" id="nav-config"><span>⚙️</span> Configuración</button>
+      </li>
+    </div>
+  </aside>
+
+  <!-- CONTENIDO PRINCIPAL -->
+  <main class="main-content">
+    
+    <!-- HEADER COMÚN -->
+    <header class="top-bar">
+      <div class="page-title">
+        <h1 id="page-header-title">Dashboard</h1>
+        <p>Resumen general de Depiline Spa</p>
+      </div>
+      
+      <!-- TRIGGER PERFIL -->
+      <div class="user-profile-trigger" onclick="openProfileModal()">
+        <span id="header-username">Ana García</span>
+        <div class="avatar" id="header-avatar">AG</div>
+      </div>
+    </header>
+
+    <!-- 1. VISTA DASHBOARD -->
+    <section id="view-dashboard" class="view-section active">
+      <div class="grid-kpi">
+        <div class="kpi-card"><div class="kpi-lbl">Citas Hoy</div><div class="kpi-val">12</div></div>
+        <div class="kpi-card"><div class="kpi-lbl">Ingresos</div><div class="kpi-val">$1,250</div></div>
+        <div class="kpi-card"><div class="kpi-lbl">Nuevos Clientes</div><div class="kpi-val">3</div></div>
+        <div class="kpi-card"><div class="kpi-lbl">Ocupación</div><div class="kpi-val">85%</div></div>
+      </div>
+      <div class="card">
+        <h3>Citas Recientes</h3>
+        <table>
+          <thead><tr><th>Hora</th><th>Cliente</th><th>Tratamiento</th><th>Estado</th></tr></thead>
+          <tbody>
+            <tr><td>10:00 AM</td><td>María G.</td><td>Limpieza Facial</td><td><span style="color:var(--brand-sage)">En Curso</span></td></tr>
+            <tr><td>11:30 AM</td><td>Lucía M.</td><td>Depilación Laser</td><td>Confirmada</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 2. VISTA AGENDA -->
+    <section id="view-agenda" class="view-section">
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; margin-bottom:20px;">
+          <h3>Agenda del Día - 5 Oct</h3>
+          <button class="btn-primary">+ Nueva Cita</button>
+        </div>
+        <!-- Simulación de Calendario -->
+        <div style="display: flex; gap: 10px; flex-direction: column;">
+          <div style="background: var(--brand-eggshell); padding: 15px; border-radius: 8px; border-left: 4px solid var(--brand-olive);">
+            <strong>10:00 - 11:00</strong> | María González - Limpieza Facial Profunda
+          </div>
+          <div style="background: var(--brand-pearl); padding: 15px; border-radius: 8px; border-left: 4px solid var(--brand-bronze);">
+            <strong>11:30 - 12:30</strong> | Lucía Mendez - Depilación Laser
+          </div>
+          <div style="border: 1px dashed var(--color-border); padding: 15px; border-radius: 8px; color: var(--color-text-secondary);">
+            <strong>13:00 - 14:00</strong> | Hora de Almuerzo
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. VISTA CLIENTES -->
+    <section id="view-clientes" class="view-section">
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; margin-bottom:20px;">
+          <input type="text" placeholder="Buscar cliente..." class="form-input" style="width: 300px;">
+          <button class="btn-primary">Añadir Cliente</button>
+        </div>
+        <table>
+          <thead><tr><th>Nombre</th><th>Email</th><th>Teléfono</th><th>Última Visita</th><th>Acciones</th></tr></thead>
+          <tbody>
+            <tr><td>Ana López</td><td>ana@mail.com</td><td>555-0101</td><td>02 Oct 2023</td><td><a href="#">Ver</a></td></tr>
+            <tr><td>Carlos Ruiz</td><td>carlos@mail.com</td><td>555-0202</td><td>25 Sep 2023</td><td><a href="#">Ver</a></td></tr>
+            <tr><td>Elena Torres</td><td>elena@mail.com</td><td>555-0303</td><td>Hoy</td><td><a href="#">Ver</a></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 4. VISTA TRATAMIENTOS -->
+    <section id="view-tratamientos" class="view-section">
+      <div class="card">
+        <h3>Catálogo de Servicios</h3>
+        <br>
+        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px;">
+          <div style="border:1px solid var(--color-border); padding:15px; border-radius:8px;">
+            <h4 style="color:var(--brand-deep)">Depilación Láser</h4>
+            <p style="color:var(--color-text-secondary); font-size:0.9rem;">Cuerpo completo</p>
+            <div style="margin-top:10px; font-weight:bold;">$120.00</div>
+          </div>
+          <div style="border:1px solid var(--color-border); padding:15px; border-radius:8px;">
+             <h4 style="color:var(--brand-deep)">Limpieza Facial</h4>
+            <p style="color:var(--color-text-secondary); font-size:0.9rem;">Hidratación profunda</p>
+            <div style="margin-top:10px; font-weight:bold;">$45.00</div>
+          </div>
+           <div style="border:1px solid var(--color-border); padding:15px; border-radius:8px;">
+             <h4 style="color:var(--brand-deep)">Masaje Relajante</h4>
+            <p style="color:var(--color-text-secondary); font-size:0.9rem;">Piedras calientes</p>
+            <div style="margin-top:10px; font-weight:bold;">$60.00</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. VISTA FINANZAS -->
+    <section id="view-finanzas" class="view-section">
+      <div class="card">
+        <h3>Reporte Financiero (Octubre)</h3>
+        <div style="height: 200px; background: var(--brand-eggshell); margin-top:20px; display:flex; align-items:center; justify-content:center; border-radius:8px;">
+          <span style="color:var(--brand-deep)">[Gráfico de Ingresos vs Gastos]</span>
+        </div>
+        <br>
+        <table>
+          <thead><tr><th>Concepto</th><th>Fecha</th><th>Monto</th><th>Tipo</th></tr></thead>
+          <tbody>
+            <tr><td>Venta Servicios</td><td>05 Oct</td><td>+$850.00</td><td>Ingreso</td></tr>
+            <tr><td>Compra Insumos</td><td>03 Oct</td><td>-$200.00</td><td>Gasto</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 6. VISTA CONFIGURACIÓN -->
+    <section id="view-config" class="view-section">
+      <div class="card">
+        <h3>Configuración del Sistema</h3>
+        <br>
+        <div class="form-group">
+          <label class="form-label">Nombre del Spa</label>
+          <input type="text" class="form-input" value="Depiline Spa" disabled>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Moneda</label>
+          <select class="form-input"><option>USD ($)</option><option>EUR (€)</option></select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Notificaciones por Email</label>
+          <input type="checkbox"> Activar recordatorios automáticos
+        </div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<!-- ============================================
+     MODAL: EDITAR PERFIL
+     ============================================ -->
+<div id="profileModal" class="modal-backdrop">
+  <div class="modal-content">
+    <div class="modal-header">
+      <div class="modal-title">Editar Perfil</div>
+      <button class="btn-close" onclick="closeProfileModal()">×</button>
+    </div>
+
+    <form id="profileForm" onsubmit="saveProfile(event)">
+      <!-- Foto de Perfil -->
+      <div class="profile-photo-edit">
+        <div class="photo-preview" id="modal-avatar-preview">AG</div>
+        <div>
+          <label class="btn-primary" style="font-size:0.8rem; padding: 6px 12px; display:inline-block;" for="photo-upload">Cambiar Foto</label>
+          <input type="file" id="photo-upload" style="display:none" accept="image/*" onchange="previewImage(this)">
+          <div style="font-size:0.75rem; color:#888; margin-top:4px;">JPG, PNG max 2MB</div>
+        </div>
+      </div>
+
+      <!-- Datos Personales -->
+      <div class="form-group">
+        <label class="form-label">Nombre Completo</label>
+        <input type="text" id="input-name" class="form-input" value="Ana García" required>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Correo Electrónico</label>
+        <input type="email" id="input-email" class="form-input" value="ana.garcia@depiline.com">
+      </div>
+
+      <div class="divider"></div>
+
+      <!-- Cambio de Contraseña -->
+      <h4 style="margin-bottom:10px; color:var(--brand-deep)">Seguridad</h4>
+      <div class="form-group">
+        <label class="form-label">Nueva Contraseña</label>
+        <input type="password" id="input-pass" class="form-input" placeholder="••••••••">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Confirmar Contraseña</label>
+        <input type="password" id="input-pass-confirm" class="form-input" placeholder="••••••••">
+      </div>
+
+      <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:20px;">
+        <button type="button" class="btn-primary" style="background-color:transparent; color:var(--color-text); border:1px solid var(--color-border)" onclick="closeProfileModal()">Cancelar</button>
+        <button type="submit" class="btn-primary">Guardar Cambios</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ============================================
+     LOGICA JAVASCRIPT
+     ============================================ -->
+<script>
+  // 1. LÓGICA DE NAVEGACIÓN (TABS)
+  function switchTab(tabId) {
+    // a. Remover clase 'active' de todos los botones del sidebar
+    document.querySelectorAll('.nav-item button').forEach(btn => btn.classList.remove('active'));
+    document.querySelectorAll('.brand-logo').forEach(l => l.classList.remove('active')); // Reset logo just in case
+    
+    // b. Agregar clase 'active' al botón presionado
+    const navBtn = document.getElementById('nav-' + tabId);
+    if(navBtn) navBtn.classList.add('active');
+
+    // c. Ocultar todas las secciones
+    document.querySelectorAll('.view-section').forEach(section => section.classList.remove('active'));
+    
+    // d. Mostrar la sección seleccionada
+    const section = document.getElementById('view-' + tabId);
+    if(section) section.classList.add('active');
+
+    // e. Actualizar título del Header dinámicamente
+    const titles = {
+      'dashboard': 'Dashboard',
+      'agenda': 'Agenda de Citas',
+      'clientes': 'Gestión de Clientes',
+      'tratamientos': 'Catálogo de Tratamientos',
+      'finanzas': 'Finanzas y Reportes',
+      'config': 'Configuración General'
+    };
+    document.getElementById('page-header-title').innerText = titles[tabId] || 'Depiline Spa';
+  }
+
+  // 2. LÓGICA DEL MODAL DE PERFIL
+  const modal = document.getElementById('profileModal');
+
+  function openProfileModal() {
+    modal.classList.add('open');
+    // Cargar datos actuales en el formulario (simulación)
+    const currentName = document.getElementById('header-username').innerText;
+    document.getElementById('input-name').value = currentName;
+  }
+
+  function closeProfileModal() {
+    modal.classList.remove('open');
+  }
+
+  // Cerrar modal al hacer click fuera del contenido
+  window.onclick = function(event) {
+    if (event.target == modal) {
+      closeProfileModal();
+    }
+  }
+
+  // 3. PREVISUALIZAR IMAGEN
+  function previewImage(input) {
+    if (input.files && input.files[0]) {
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        // Mostrar imagen en el modal
+        const preview = document.getElementById('modal-avatar-preview');
+        preview.innerHTML = `<img src="${e.target.result}" alt="Preview">`;
+      }
+      reader.readAsDataURL(input.files[0]);
+    }
+  }
+
+  // 4. GUARDAR DATOS DEL PERFIL
+  function saveProfile(e) {
+    e.preventDefault(); // Evitar recarga de página
+    
+    // Obtener valores
+    const newName = document.getElementById('input-name').value;
+    const pass1 = document.getElementById('input-pass').value;
+    const pass2 = document.getElementById('input-pass-confirm').value;
+    const photoInput = document.getElementById('photo-upload');
+
+    // Validación simple de contraseña
+    if(pass1 || pass2) {
+      if(pass1 !== pass2) {
+        alert("Las contraseñas no coinciden");
+        return;
+      }
+    }
+
+    // Actualizar interfaz (Header)
+    document.getElementById('header-username').innerText = newName;
+    
+    // Si subió foto, actualizar el avatar del header
+    if (photoInput.files && photoInput.files[0]) {
+      const reader = new FileReader();
+      reader.onload = function(evt) {
+        const headerAvatar = document.getElementById('header-avatar');
+        headerAvatar.innerHTML = `<img src="${evt.target.result}" alt="Avatar">`;
+      }
+      reader.readAsDataURL(photoInput.files[0]);
+    } else {
+        // Si no hay foto, actualizar iniciales
+        const initials = newName.split(' ').map(n => n[0]).join('').substring(0,2).toUpperCase();
+        if(!document.querySelector('#header-avatar img')) {
+            document.getElementById('header-avatar').innerText = initials;
+        }
+    }
+
+    alert("¡Perfil actualizado correctamente!");
+    closeProfileModal();
+  }
+</script>
+
+</body>
+</html>
